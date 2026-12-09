@@ -144,3 +144,5 @@ desktop.ini
 *.swp
 *.swo
 *~
+# Industrial Suite runtime data (SQLite databases, generated credentials)
+storage/industrial_suite/

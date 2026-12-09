@@ -11,6 +11,8 @@ from app.modules.system.api.router import router as system_router
 
 from app.shared.responses import APIResponse
 
+from industrial_suite import mount_industrial_suite
+
 
 # ---------------------------------------------------------
 # FastAPI Application
@@ -50,6 +52,9 @@ register_exception_handlers(app)
 
 app.include_router(api_router)
 app.include_router(system_router)
+
+# Industrial Suite: gateway + six tools, in this process, under /industrial-suite.
+mount_industrial_suite(app)
 
 
 logger.info("NxZenAI Studio Backend Initialised")

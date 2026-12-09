@@ -26,3 +26,6 @@ docker-build.log
 
 .DS_Store
 Thumbs.db
+
+# Industrial Suite local data must not be baked into images
+storage/industrial_suite/
