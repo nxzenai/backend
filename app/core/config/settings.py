@@ -153,8 +153,9 @@ class Settings(BaseSettings):
         alias="FRONTEND_URL",
     )
 
+    # The Industrial Suite refuses writes from any other origin (403).
     cors_origins_raw: str = Field(
-        default="http://localhost:3001",
+        default="http://localhost:3001,https://www.nxzenai.com",
         alias="CORS_ORIGINS",
     )
 
