@@ -53,9 +53,15 @@ pypdf>=5.0.0
 python-docx>=1.1.0
 
 # ---------------------------------------------------------
+# Industrial Suite (DocFlow, QualityVision): the suite answers 503 without it
+# ---------------------------------------------------------
+PyMuPDF==1.27.2
+
+# ---------------------------------------------------------
 # Machine Learning
 # ---------------------------------------------------------
-scikit-learn>=1.4.0
+# 1.10 removed PassiveAggressiveClassifier, which AutoML imports when the app starts
+scikit-learn>=1.4.0,<1.10
 xgboost-cpu>=3.4.1
 lightgbm>=4.3.0
 catboost>=1.2.0
