@@ -52,6 +52,15 @@ app.include_router(api_router)
 app.include_router(system_router)
 
 
+# ---------------------------------------------------------
+# NxZenAI Industrial Suite (/api/industrial/*)
+# ---------------------------------------------------------
+
+from app.industrial_mount import mount_industrial_suite  # noqa: E402
+
+mount_industrial_suite(app)
+
+
 logger.info("NxZenAI Studio Backend Initialised")
 
 

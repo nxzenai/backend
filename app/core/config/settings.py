@@ -93,6 +93,8 @@ class Settings(BaseSettings):
     )
 
     audit_database_name: str = Field(default="nxzenai_audit", alias="AUDIT_DB")
+    # Industrial Suite data: same cluster, separate database (never ai_studio_db).
+    industrial_database_name: str = Field(default="industrial_suite", alias="INDUSTRIAL_DB")
 
     # -------------------------------------------------
     # MinIO

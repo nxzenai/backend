@@ -27,9 +27,25 @@ async def lifespan(app: FastAPI):
 
     database_task = asyncio.create_task(_connect_database())
 
+    # Industrial Suite: loads in the background; its API answers 503 until ready, and a failure
+    # there never prevents NxZenAI from starting.
+    from app.core.config.settings import settings
+    from industrial import runtime as industrial_runtime
+
+    industrial_task = asyncio.create_task(
+        industrial_runtime.start(settings.mongodb_uri, app.state.industrial_app)
+    ) if getattr(app.state, "industrial_app", None) is not None else None
+
     try:
         yield
     finally:
+        if industrial_task is not None:
+            if not industrial_task.done():
+                industrial_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await industrial_task
+            await industrial_runtime.stop()
+
         if not database_task.done():
             database_task.cancel()
         with suppress(asyncio.CancelledError):

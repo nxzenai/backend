@@ -45,6 +45,7 @@ from app.modules.execution.models import (
     Kernel,
 )
 from app.core.config.settings import settings
+from app.core.execution.environment import child_process_env
 
 
 class KernelManager:
@@ -112,7 +113,7 @@ class KernelManager:
             if workspace.parent != self.workspace_root:
                 raise ValueError("Invalid notebook workspace identifier.")
             await asyncio.to_thread(workspace.mkdir, parents=True, exist_ok=True)
-            await asyncio.to_thread(km.start_kernel, cwd=str(workspace))
+            await asyncio.to_thread(km.start_kernel, cwd=str(workspace), env=child_process_env())
 
             kc = km.client()
 

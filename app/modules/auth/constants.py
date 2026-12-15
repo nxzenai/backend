@@ -8,12 +8,13 @@ GUEST = "guest"
 MODULES = {
     "dashboard", "python_lab", "sql_lab", "eda", "automl", "autodl",
     "autonlp", "genai", "agentic_ai", "crm", "leads",
-    "user_management", "platform",
+    "user_management", "platform", "industrial_suite",
 }
 
 ROLE_DEFAULT_MODULES = {
     SUPER_ADMIN: MODULES,
-    ADMIN: MODULES - {"platform"},
+    # Industrial Suite is granted explicitly (allowed_modules / course / batch), never by default.
+    ADMIN: MODULES - {"platform", "industrial_suite"},
     TRAINER: {"dashboard"},
     TRAINEE: {"dashboard"},
     GUEST: {"dashboard", "python_lab", "sql_lab", "eda", "automl", "autodl", "autonlp"},
