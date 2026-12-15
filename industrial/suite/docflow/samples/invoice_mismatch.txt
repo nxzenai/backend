@@ -1,0 +1,6 @@
+Invoice Number: INV-2002
+Vendor: Sri City Components Ltd
+PO Ref: PO-1001
+Item: BRG-10 | Qty: 50 | Unit Price: 120.00
+Item: BOLT-2 | Qty: 50 | Unit Price: 130.00
+Total Amount: 12500

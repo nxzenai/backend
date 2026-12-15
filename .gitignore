@@ -144,3 +144,5 @@ desktop.ini
 *.swp
 *.swo
 *~
+# Industrial Suite source package (code, not runtime data); see industrial/README.md
+!industrial/suite/shared/storage/

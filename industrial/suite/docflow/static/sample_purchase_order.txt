@@ -1,0 +1,5 @@
+Purchase Order Number: PO-1001
+Vendor: Sri City Components Ltd
+Item: BRG-10 | Qty: 50 | Unit Price: 100.00
+Item: BOLT-2 | Qty: 50 | Unit Price: 150.00
+Total Amount: 12500

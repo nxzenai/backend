@@ -1,0 +1,7 @@
+date,shift,line,planned,actual,defects,downtime_min,downtime_reason,planned_time_min,run_time_min,ideal_cycle_seconds
+2026-11-19,A,Line 1,500,480,12,25,Material delay,480,455,48
+2026-11-19,B,Line 1,500,455,16,50,Equipment stop,480,430,50
+2026-11-20,A,Line 2,420,405,8,18,Changeover,480,462,55
+2026-11-20,B,Line 2,420,412,11,15,Minor stops,480,465,56
+2026-11-22,A,Line 1,500,490,9,12,Material delay,480,468,52
+2026-11-22,B,Line 1,500,470,13,35,Equipment stop,480,445,48

@@ -24,6 +24,7 @@ PATH_MODULES = {
     "leads": "leads",
     "user-management": "user_management",
     "platform": "platform",
+    "industrial": "industrial_suite",
 }
 
 STATUS_MESSAGES = {

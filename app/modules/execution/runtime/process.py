@@ -21,6 +21,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from app.core.execution.environment import child_process_env
 from app.modules.execution.constants import DEFAULT_TIMEOUT_SECONDS
 from app.modules.execution.exceptions import (
     ExecutionFailed,
@@ -75,6 +76,7 @@ class ExecutionProcess:
                 capture_output=True,
                 text=True,
                 timeout=self.timeout,
+                env=child_process_env(),
             )
 
             return (

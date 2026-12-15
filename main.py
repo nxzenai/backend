@@ -6,6 +6,7 @@ from app.core.config.settings import settings
 from app.core.exceptions.handlers import register_exception_handlers
 from app.lifespan import lifespan
 from app.core.audit import AuditMiddleware
+from app.industrial_mount import mount_industrial_suite
 from routers.leads import router as lead_router
 
 app = FastAPI(
@@ -42,6 +43,9 @@ app.include_router(lead_router)
 
 # AI Studio API consumed by the dashboard/studio frontend (/api/v1/...)
 app.include_router(api_router)
+
+# NxZenAI Industrial Suite (/api/industrial/*), started by app.lifespan
+mount_industrial_suite(app)
 
 
 @app.get("/")
