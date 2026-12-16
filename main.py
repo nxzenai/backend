@@ -15,16 +15,9 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Both frontends are served by the merged deployment. Keep the local development
-# ports as well as the production domain enabled for compatibility.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://www.nxzenai.com",
-        #"http://localhost:3000",
-        #"http://127.0.0.1:3000",
-        #"http://localhost:3001"
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
