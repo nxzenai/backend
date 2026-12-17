@@ -5,6 +5,9 @@
 .env
 .env.*
 !.env.example
+# Industrial product first-run admin credentials (written at runtime when a product database has
+# no users; same rule as the standalone NxZenAI_Industrial_Suite repository).
+**/.local_admin_credentials
 
 .venv/
 venv/

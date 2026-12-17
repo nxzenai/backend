@@ -35,7 +35,8 @@ There is no Industrial sign-in screen.
    account status, the access window, the organization, and the new
    `industrial_suite` module.
 3. It then looks up an active `industrial_users` row with the same email. No user
-   is created on the fly, and no password or hash is copied between systems.
+   is created on the fly here (accounts come from invitations; see below), and no
+   password or hash is copied between systems.
 4. If all checks pass, it creates the existing Industrial session cookie and CSRF
    cookie. The session cannot outlive the NxZenAI token.
 5. Every later request re-checks the NxZenAI account. A suspended account, or one
@@ -44,15 +45,36 @@ There is no Industrial sign-in screen.
    grants still come from `industrial_users`. Every sign-in is audited as
    `login.nxzenai_sso`.
 
-The standalone endpoints `/auth/login`, `/auth/register` and `/auth/bootstrap`
-return 410.
+The standalone endpoints `/auth/register` and `/auth/bootstrap` return 410.
+Invitations are accepted through `/auth/invitations/preview` and
+`/auth/invitations/accept`; see "Giving someone access".
 
 ## Giving someone access
 
-1. In NxZenAI User Management, grant the **industrial_suite** module.
-   super_admin has it by default. admin does not.
-2. Make sure an active Industrial user exists with the same email and the right
-   role and product grants.
+**By invitation (normal path).** In Team Access, invite the email with an
+organization, a role and product grants. The link has the form
+`https://<site>/industrial-suite/invite/accept?token=<token>`. Old
+`/industrial-suite/register?invite=<token>` links redirect there with the token
+intact. The acceptance page never goes through the sign-in hop
+(`/industrial-suite/connect`). Its API is in `server/auth/invitations.py`:
+
+- **No NxZenAI account for the email:** the person sets a password, which must have
+  at least 14 characters with uppercase, lowercase and a number. A NxZenAI account is
+  then created with that exact email, role `trainee`, no organization, and only
+  the `industrial_suite` module.
+- **An account already exists:** the person must sign in as that exact account. Only
+  `industrial_suite` is added to `allowed_modules`. An explicit denial or an
+  organization ceiling is respected.
+- **Someone else is signed in:** the page says so and offers
+  "Sign out and continue with invitation". The invitation is not consumed.
+- **The Industrial user:** it is created, or re-activated if it is in the same
+  organization, with the invitation's role and products. This happens in the same
+  transaction that marks the invitation used. Super Admin is never granted by
+  invitation. If the Industrial step fails, the NxZenAI change is undone.
+
+**Manually.** Grant the **industrial_suite** module in NxZenAI User Management.
+super_admin has it by default and admin does not. Then make sure an active
+Industrial user exists with the same email and the right role and product grants.
 
 ## Secrets
 

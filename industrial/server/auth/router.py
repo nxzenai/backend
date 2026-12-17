@@ -62,7 +62,15 @@ def oauth_retired():
 
 @admin_router.post("/invitations")
 def invite(data: portal.InvitationInput, req: Request):
-    return portal.invite(data, req)
+    """portal.invite, with the link pointing at the integrated acceptance page.
+
+    The standalone page (/register?invite=) is not served in NxZenAI; the Team Access page prefixes
+    this path with the site origin and /industrial-suite, so the link follows the host it was issued on.
+    """
+    result = portal.invite(data, req)
+    _, _, token = result["registration_url"].partition("invite=")
+    result["registration_url"] = "/invite/accept?token=" + token
+    return result
 
 
 @admin_router.post("/invitations/{invitation_id}/revoke")
