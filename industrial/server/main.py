@@ -6,7 +6,8 @@ differs:
 
 * routes are declared relative to the mount point (/api/industrial is added by the mount);
 * identity comes from NxZenAI (industrial.server.auth.nxzenai), and the standalone password
-  sign-in, registration and bootstrap endpoints answer 410;
+  registration and bootstrap endpoints answer 410; invitations are accepted through
+  industrial.server.auth.invitations, which creates or links the NxZenAI identity;
 * the product host is started by the main backend's lifespan (industrial.start), because mounted
   applications do not run their own lifespan.
 
@@ -37,7 +38,7 @@ class _ReadyMiddleware(BaseHTTPMiddleware):
 
 
 def build_app(settings: Settings) -> FastAPI:
-    from industrial.server.auth import nxzenai
+    from industrial.server.auth import invitations, nxzenai
     from industrial.server.auth.router import admin_router, auth_router, platform_router
     from industrial.server.modules import data_management
     from industrial.server.modules.docflow.router import router as docflow_router
@@ -69,6 +70,7 @@ def build_app(settings: Settings) -> FastAPI:
         return {"status": "healthy", "service": "nxzenai-industrial-suite"}
 
     app.include_router(nxzenai.router)  # first: overrides the standalone password flows
+    app.include_router(invitations.router)  # invitation onboarding (creates/links the NxZenAI identity)
     app.include_router(auth_router, prefix="/auth")
     app.include_router(admin_router, prefix="/admin")
     app.include_router(data_management.router)  # Super Admin test-data reset
