@@ -546,6 +546,8 @@ async def train_dataset(
 
     try:
 
+        enforce_upload_size(file)
+
         dataframe = (
             await dataframe_from_upload(
                 file
@@ -786,6 +788,8 @@ async def predict(
 ):
 
     try:
+
+        enforce_upload_size(file)
 
         dataframe = (
             await dataframe_from_upload(

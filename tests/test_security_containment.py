@@ -220,3 +220,31 @@ def test_server_path_training_route_is_removed(automl):
     assert not hasattr(automl_router_module, "file_dataset_identity")
     paths = {route.path for route in automl_router_module.router.routes}
     assert "/automl/train" in paths or "/train" in paths  # upload training route preserved
+
+
+@pytest.mark.parametrize("path,data", [
+    ("/api/v1/automl/train", {"target_column": "b"}),
+    ("/api/v1/automl/predict", {"model_filename": "synthetic.pkl"}),
+])
+def test_training_and_prediction_uploads_are_bounded(automl, monkeypatch, path, data):
+    monkeypatch.setattr(settings, "ai_training_max_upload_bytes", 64)
+    parsed = []
+
+    async def spy(upload):
+        parsed.append(1)
+        raise AssertionError("must not parse an oversized upload")
+    monkeypatch.setattr(automl_router_module, "dataframe_from_upload", spy)
+    response = automl.post(path, files=csv(size=4096), data=data, headers=auth_header(ALLOWED))
+    assert response.status_code == 413 and parsed == []
+
+
+def test_protected_endpoint_never_returns_password_hash(monkeypatch):
+    from app.modules.system.api import router as system_module
+    monkeypatch.setattr(settings, "secret_key", SIGNING)
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(system_module.router, prefix="/api/v1")
+    app.dependency_overrides[get_database] = lambda: Database([user_doc(ALLOWED)])
+    response = TestClient(app).get("/api/v1/system/protected", headers=auth_header(ALLOWED))
+    assert response.status_code == 200
+    assert set(response.json()["user"]) == {"id", "email", "role"} and "hashed_password" not in response.text
