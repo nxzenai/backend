@@ -1,3 +1,4 @@
+from bson.errors import InvalidId
 from fastapi import Depends, Request
 from fastapi.security import (
     HTTPAuthorizationCredentials,
@@ -75,7 +76,15 @@ async def get_current_user(
 
     repository = AuthRepository(db)
 
-    user = await repository.get_by_id(user_id)
+    try:
+        user = await repository.get_by_id(str(user_id))
+    except (InvalidId, TypeError):
+        # A subject that is not a user ObjectId can never identify an account.
+        raise AIStudioException(
+            message="Invalid token.",
+            status_code=401,
+            error_code="INVALID_TOKEN",
+        ) from None
 
     if user is None:
         raise AIStudioException(
