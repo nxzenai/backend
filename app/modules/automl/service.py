@@ -1183,6 +1183,11 @@ class AutoMLService:
         )
 
     def load_owned_artifact(self, filename: str, owner_id: str) -> ModelArtifact:
+        from app.modules.automl.mongo_metadata import owns_model
+        # Ownership is verified from the metadata store BEFORE the artifact is deserialised (joblib).
+        self._resolve_model_path(filename)  # validates the filename format first
+        if not owner_id or not owns_model(owner_id, filename):
+            raise ModelNotFoundError(f"Model '{filename}' was not found.")
         artifact = self.load_artifact(filename)
         stored_owner = str((artifact.metadata or {}).get("owner_id") or "")
         if not stored_owner or stored_owner != str(owner_id):

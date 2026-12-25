@@ -6,6 +6,7 @@ from app.core.config.settings import settings
 from app.core.exceptions.handlers import register_exception_handlers
 from app.lifespan import lifespan
 from app.core.audit import AuditMiddleware
+from app.core.request_limits import UploadLimitMiddleware
 from app.industrial_mount import mount_industrial_suite
 from routers.leads import router as lead_router
 
@@ -14,6 +15,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+# Multipart size/anonymous limits enforced while the body streams in (inside CORS so errors stay readable).
+app.add_middleware(UploadLimitMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

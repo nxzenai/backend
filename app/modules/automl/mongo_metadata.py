@@ -22,5 +22,13 @@ def list_models(owner_id):
         {"owner_id": owner_id}, {"filename": 1}).sort("created_at", -1)]
 
 
+def owns_model(owner_id, filename) -> bool:
+    """True only when the ownership record exists; checked before any artifact is deserialised."""
+    if not owner_id or not filename:
+        return False
+    return get_sync_database().automl_models.find_one(
+        {"owner_id": str(owner_id), "filename": str(filename)}) is not None
+
+
 def delete_model(owner_id, filename):
     get_sync_database().automl_models.delete_one({"owner_id": owner_id, "filename": filename})
