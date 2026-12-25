@@ -134,3 +134,44 @@ def test_xlsx_bounds_accept_real_workbook_and_reject_bombs():
 
     with pytest.raises(ValueError, match="not a valid"):
         check_xlsx_bounds(io.BytesIO(b"not a zip"))
+
+
+def _multipart_operations():
+    from main import app
+    for path, operations in app.openapi()["paths"].items():
+        for method, operation in operations.items():
+            content = (operation.get("requestBody") or {}).get("content", {})
+            if any(kind.startswith("multipart/") for kind in content):
+                yield method.upper(), path, operation
+
+
+def test_every_api_v1_multipart_route_already_requires_authentication():
+    """The middleware's anonymous-multipart 401 must never block a route that is public by design."""
+    operations = [op for op in _multipart_operations() if op[1].startswith("/api/v1/")]
+    assert operations, "expected the AI Studio upload routes to be present"
+    public = [f"{method} {path}" for method, path, operation in operations if not operation.get("security")]
+    assert public == []
+
+
+def test_middleware_limit_is_never_below_a_route_limit():
+    """Legitimate uploads at a feature's own limit must reach the route."""
+    feature_limits = {
+        "/api/v1/automl": settings.ai_training_max_upload_bytes,
+        "/api/v1/autonlp": settings.ai_training_max_upload_bytes,
+        "/api/v1/autodl": settings.ai_training_max_archive_bytes,
+        "/api/v1/eda": request_limits.EDA_MAX_UPLOAD_BYTES,
+        "/api/v1/genai": settings.genai_max_attachment_bytes,
+        "/api/v1/notebooks": max(settings.notebook_file_max_bytes, settings.notebook_import_max_bytes),
+        "/api/v1/ai-models": settings.ai_training_max_upload_bytes,
+        "/api/industrial": 5_000_000,  # largest Industrial Suite upload (QualityVision image)
+    }
+    for _, path, _ in _multipart_operations():
+        for prefix, limit in feature_limits.items():
+            if path.startswith(prefix):
+                assert body_limit_for(path) >= limit + request_limits.FRAMING_OVERHEAD, path
+    assert body_limit_for("/api/industrial/qualityvision/inspect") >= 5_000_000
+
+
+def test_eda_limit_mirrors_the_eda_module():
+    from app.modules.eda import constants
+    assert request_limits.EDA_MAX_UPLOAD_BYTES == constants.MAX_UPLOAD_SIZE
