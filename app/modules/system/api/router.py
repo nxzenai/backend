@@ -28,7 +28,12 @@ async def protected_route(
     current_user=Depends(get_current_user),
 ):
 
+    # Never return credential material (hashed_password) or internal fields.
     return {
         "authenticated": True,
-        "user": current_user,
+        "user": {
+            "id": current_user.id,
+            "email": current_user.email,
+            "role": current_user.role,
+        },
     }
