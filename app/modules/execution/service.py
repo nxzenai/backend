@@ -22,6 +22,19 @@ from app.modules.execution.kernel_manager import KernelManager
 from app.modules.execution.models import ExecutionOutput
 from app.modules.execution.repository import ExecutionRepository
 from app.modules.execution.environment import detect_runtime_environment
+from app.core.config.settings import settings
+import platform
+
+
+EXECUTION_UNAVAILABLE_MESSAGE = (
+    "Python execution is temporarily unavailable while it moves to a secure sandbox. "
+    "Your notebooks and files are saved and can still be edited."
+)
+
+
+def host_execution_available() -> bool:
+    """Mirrors the KernelManager production gate (HostExecutionDisabled)."""
+    return settings.environment.lower() != "production"
 
 
 class ExecutionService:
@@ -268,5 +281,17 @@ class ExecutionService:
 
     async def runtime_info(self, notebook_id: str, current_user: UserModel) -> dict:
         status = await self.kernel_status(notebook_id, current_user)
+        if not host_execution_available():
+            # Host execution is disabled: answer immediately and never import the ML package stack
+            # (detect_runtime_environment imports torch/tensorflow/transformers to read versions).
+            return {
+                "notebook_id": notebook_id, "status": status,
+                "python_version": platform.python_version(), "packages": [],
+                "gpu_available": False, "gpu_details": None,
+                "execution_boundary": "disabled",
+                "execution_available": False,
+                "unavailable_reason": "HOST_EXECUTION_DISABLED",
+                "unavailable_message": EXECUTION_UNAVAILABLE_MESSAGE,
+            }
         details = await asyncio.to_thread(detect_runtime_environment)
-        return {"notebook_id": notebook_id, "status": status, **details}
+        return {"notebook_id": notebook_id, "status": status, "execution_available": True, **details}

@@ -43,6 +43,9 @@ class RuntimeInfoResponse(BaseModel):
     gpu_available: bool = False
     gpu_details: str | None = None
     execution_boundary: str = "host-development-private-staging-only"
+    execution_available: bool = True
+    unavailable_reason: str | None = None
+    unavailable_message: str | None = None
 
 
 class RestartKernelResponse(BaseModel):
