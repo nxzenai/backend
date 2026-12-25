@@ -46,6 +46,7 @@ from fastapi import (
 
 )
 from motor.motor_asyncio import AsyncIOMotorDatabase
+from app.core.config.settings import settings
 from app.core.database import get_database
 
 from app.modules.automl.algorithms.clustering import ClusteringConfig
@@ -234,6 +235,21 @@ def validate_upload_file(
 # ================================================================
 
 
+def enforce_upload_size(upload: UploadFile) -> None:
+    """Reject uploads larger than AI_TRAINING_MAX_UPLOAD_BYTES before any parsing."""
+    limit = settings.ai_training_max_upload_bytes
+    size = getattr(upload, "size", None)
+    if size is None:
+        upload.file.seek(0, 2)
+        size = upload.file.tell()
+        upload.file.seek(0)
+    if size > limit:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Dataset exceeds the {limit // (1024 * 1024)} MB upload limit.",
+        )
+
+
 async def dataframe_from_upload(
     upload: UploadFile,
 ) -> pd.DataFrame:
@@ -397,14 +413,6 @@ async def upload_dataset_identity(upload: UploadFile) -> str:
     while chunk := await upload.read(1024 * 1024):
         digest.update(chunk)
     await upload.seek(0)
-    return f"sha256:{digest.hexdigest()}"
-
-
-def file_dataset_identity(filepath: str) -> str:
-    digest = sha256()
-    with Path(filepath).open("rb") as source:
-        while chunk := source.read(1024 * 1024):
-            digest.update(chunk)
     return f"sha256:{digest.hexdigest()}"
 
 
@@ -601,85 +609,6 @@ async def train_dataset(
 
 
 # ================================================================
-# TRAIN FROM LOCAL FILE
-# ================================================================
-
-
-@router.post(
-    "/train/file",
-    status_code=status.HTTP_200_OK,
-)
-async def train_from_file(
-    filepath: str,
-    target_column: Optional[str] = None,
-    task: Optional[str] = None,
-    optimization_metric: Optional[str] = None,
-    cluster_count_mode: Optional[str] = None,
-    number_of_clusters: Optional[int] = None,
-    require_prediction_support: Optional[bool] = None,
-    service: AutoMLService = Depends(get_automl_service),
-    current_user: UserModel = Depends(get_current_user),
-):
-
-    try:
-
-        normalized_target = (
-            normalize_target_column(
-                target_column
-            )
-        )
-
-        normalized_task = (
-            normalize_task(
-                task
-            )
-        )
-
-        clustering_config = clustering_config_from_request(
-            cluster_count_mode,
-            number_of_clusters,
-            require_prediction_support,
-        )
-
-        result = await asyncio.to_thread(
-            service.train_from_file,
-            filepath,
-            normalized_target,
-            task=normalized_task,
-            clustering_config=clustering_config,
-            optimization_metric=optimization_metric,
-        )
-
-        model_filename = await save_training_artifact(
-            service, result, authenticated_owner(current_user),
-            await asyncio.to_thread(file_dataset_identity, filepath),
-        )
-
-        return service.complete_response(
-            result,
-            model_filename=model_filename,
-        )
-
-    except HTTPException:
-        raise
-
-    except ClusteringConfigurationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=exc.message,
-        ) from exc
-
-    except Exception as exc:
-
-        raise HTTPException(
-
-            status_code=status.HTTP_400_BAD_REQUEST,
-
-            detail=str(exc),
-        ) from exc
-
-
-# ================================================================
 # DATASET INFORMATION
 # ================================================================
 
@@ -693,9 +622,12 @@ async def inspect_dataset(
     service: AutoMLService = Depends(
         get_automl_service,
     ),
+    current_user: UserModel = Depends(get_current_user),
 ):
 
     try:
+
+        enforce_upload_size(file)
 
         dataframe = (
             await dataframe_from_upload(
@@ -737,6 +669,7 @@ async def preview_dataset(
     service: AutoMLService = Depends(
         get_automl_service,
     ),
+    current_user: UserModel = Depends(get_current_user),
 ):
     """
     Preview an uploaded dataset.
@@ -771,6 +704,8 @@ async def preview_dataset(
         # --------------------------------------------------------
         # Read uploaded file
         # --------------------------------------------------------
+
+        enforce_upload_size(file)
 
         dataframe = await dataframe_from_upload(file)
 

@@ -15,9 +15,7 @@ from app.core.security.password import (
 )
 
 from app.modules.auth.constants import (
-    SUPER_ADMIN,
     USER,
-    SUPER_ADMIN_EMAILS,
 )
 
 from app.modules.auth.models import UserModel
@@ -64,11 +62,9 @@ class AuthService:
         # Assign Role
         # -----------------------------------------------
 
-        role = (
-            SUPER_ADMIN
-            if request.email.lower() in SUPER_ADMIN_EMAILS
-            else USER
-        )
+        # Self-registration never grants elevated privileges. Every new account starts as a
+        # regular user pending administrator approval; roles are changed only by administrators.
+        role = USER
 
         # -----------------------------------------------
         # Create User
@@ -82,9 +78,9 @@ class AuthService:
                 request.password
             ),
             role=role,
-            account_status="active" if role == SUPER_ADMIN else "pending_approval",
-            is_active=role == SUPER_ADMIN,
-            is_verified=role == SUPER_ADMIN,
+            account_status="pending_approval",
+            is_active=False,
+            is_verified=False,
         )
 
         try:
@@ -94,14 +90,13 @@ class AuthService:
                                     error_code="EMAIL_ALREADY_EXISTS") from exc
 
         actor.set((created_user.id, created_user.role))
-        if role != SUPER_ADMIN:
-            try:
-                await asyncio.to_thread(
-                    send_access_request_admin, str(created_user.email), created_user.full_name,
-                    settings.smtp_admin_recipients,
-                )
-            except Exception:
-                logger.warning("Access request email could not be delivered")
+        try:
+            await asyncio.to_thread(
+                send_access_request_admin, str(created_user.email), created_user.full_name,
+                settings.smtp_admin_recipients,
+            )
+        except Exception:
+            logger.warning("Access request email could not be delivered")
         return created_user
 
     # --------------------------------------------------

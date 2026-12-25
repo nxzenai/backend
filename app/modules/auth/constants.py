@@ -22,9 +22,3 @@ ROLE_DEFAULT_MODULES = {
     USER: {"dashboard", "python_lab", "sql_lab", "eda", "automl", "autodl", "autonlp", "genai", "agentic_ai"},
 }
 
-SUPER_ADMIN_EMAILS = {
-    "bhargav@nxzenai.com",
-    "fayaz@nxzenai.com",
-    "roushan@nxzenai.com",
-    "shruthi.n@nxzenai.com",
-}
