@@ -13,6 +13,7 @@ from app.modules.autonlp.preprocessing import (
 )
 from app.modules.autonlp.trainer import build_auto_candidate_list
 from app.core.config.settings import settings
+from app.core.spreadsheet_limits import check_xlsx_bounds
 
 
 SUPPORTED_EXTENSIONS = {".csv", ".xls", ".xlsx"}
@@ -202,6 +203,9 @@ async def load_nlp_dataset(
 
         else:
             await file.seek(0)
+            if extension == ".xlsx":
+                check_xlsx_bounds(source)
+                source.seek(0)
             dataframe = pd.read_excel(source)
 
     except Exception as exc:

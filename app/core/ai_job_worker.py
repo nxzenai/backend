@@ -30,6 +30,7 @@ from app.core.ai_background_jobs import (
 )
 from app.core.ai_device import selected_execution_device
 from app.core.config.settings import settings
+from app.core.spreadsheet_limits import check_xlsx_bounds
 from app.core.artifact_storage import get_artifact_storage, read_staged_input
 from app.core.ai_model_registry import register_completed_model, run_retention_cleanup
 from app.modules.autodl.exceptions import AutoDLJobCancelledError
@@ -66,6 +67,9 @@ def _load_nlp_dataframe(contents: bytes, filename: str) -> pd.DataFrame:
             stream.seek(0)
             dataframe = pd.read_csv(stream, encoding="latin1")
     elif suffix in {".xls", ".xlsx"}:
+        if suffix == ".xlsx":
+            check_xlsx_bounds(stream)
+            stream.seek(0)
         dataframe = pd.read_excel(stream)
     else:
         raise ValueError("Unsupported staged AutoNLP dataset type.")
