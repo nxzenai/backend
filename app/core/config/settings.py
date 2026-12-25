@@ -385,6 +385,22 @@ class Settings(BaseSettings):
     genai_balanced_max_output_tokens: int = Field(default=1200, alias="GENAI_BALANCED_MAX_OUTPUT_TOKENS", ge=64)
     genai_deep_max_output_tokens: int = Field(default=2000, alias="GENAI_DEEP_MAX_OUTPUT_TOKENS", ge=64)
     genai_inference_timeout_seconds: float = Field(default=120.0, alias="GENAI_INFERENCE_TIMEOUT_SECONDS", ge=5)
+    # Reasoning-model compatibility (hotfix/genai-production). Defaults keep cb06224 behaviour except where noted.
+    # OpenRouter counts reasoning tokens against max_tokens; headroom is added on top of the visible-answer budget.
+    genai_fast_reasoning_headroom_tokens: int = Field(default=0, alias="GENAI_FAST_REASONING_HEADROOM_TOKENS", ge=0, le=32768)
+    genai_balanced_reasoning_headroom_tokens: int = Field(default=0, alias="GENAI_BALANCED_REASONING_HEADROOM_TOKENS", ge=0, le=32768)
+    genai_deep_reasoning_headroom_tokens: int = Field(default=0, alias="GENAI_DEEP_REASONING_HEADROOM_TOKENS", ge=0, le=32768)
+    # Optional OpenRouter reasoning.effort per tier; unset = do not send the parameter.
+    genai_fast_reasoning_effort: str | None = Field(default=None, alias="GENAI_FAST_REASONING_EFFORT", pattern=r"^(|none|minimal|low|medium|high)$")
+    genai_balanced_reasoning_effort: str | None = Field(default=None, alias="GENAI_BALANCED_REASONING_EFFORT", pattern=r"^(|none|minimal|low|medium|high)$")
+    genai_deep_reasoning_effort: str | None = Field(default=None, alias="GENAI_DEEP_REASONING_EFFORT", pattern=r"^(|none|minimal|low|medium|high)$")
+    # Hard ceiling for any completion request (visible + reasoning), including recovery attempts.
+    genai_max_completion_tokens: int = Field(default=16384, alias="GENAI_MAX_COMPLETION_TOKENS", ge=256, le=131072)
+    # One budget-doubling retry when a response ends with finish_reason=length before any visible text.
+    genai_length_recovery: bool = Field(default=True, alias="GENAI_LENGTH_RECOVERY")
+    # Bounded retries before any visible output for 429 (non-daily), 408, 5xx and connection failures.
+    genai_provider_max_retries: int = Field(default=1, alias="GENAI_PROVIDER_MAX_RETRIES", ge=0, le=1)
+    genai_retry_after_max_seconds: float = Field(default=8.0, alias="GENAI_RETRY_AFTER_MAX_SECONDS", ge=0, le=60)
     genai_tool_timeout_seconds: float = Field(default=20.0, alias="GENAI_TOOL_TIMEOUT_SECONDS", ge=2, le=120)
     genai_prediction_timeout_seconds: float = Field(default=120.0, alias="GENAI_PREDICTION_TIMEOUT_SECONDS", ge=2, le=600)
     genai_knowledge_retrieval_chunks: int = Field(default=8, alias="GENAI_KNOWLEDGE_RETRIEVAL_CHUNKS", ge=4, le=20)

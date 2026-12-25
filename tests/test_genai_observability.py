@@ -150,7 +150,7 @@ def test_provider_usage_only_frame_and_generation_reuse(setup, monkeypatch, with
         pass
     service.context.build_messages = build
     service.context.refresh_summary = noop
-    service.router.route = lambda *args: (provider_config(ModelTier.FAST), "test")
+    service.router.route = lambda *args, **kwargs: (provider_config(ModelTier.FAST), "test")
     async def chunks(*args, **kwargs):
         return [{"filename": "file.pdf", "attachment_id": "file-1", "chunk_index": 0, "content": "PRIVATE_DOCUMENT"}]
     repo.search_attachment_chunks = chunks
