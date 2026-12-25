@@ -93,7 +93,7 @@ async def test_optional_failure_still_reaches_inference(monkeypatch):
     monkeypatch.setattr("app.modules.genai.service.tool_registry.execute", execute)
     class InferenceReached(Exception):
         pass
-    def route(*args):
+    def route(*args, **kwargs):
         raise InferenceReached
     service.router.route = route
     with pytest.raises(InferenceReached):

@@ -137,7 +137,8 @@ def test_provider_failure_is_clean_without_fallback_or_native_state_changes(setu
     response = client.post("/genai/chat/stream", json={"conversation_id": "conversation-1", "message": "hello", "tier": "fast"})
     assert events(response)[-1]["code"] == "GENAI_INFERENCE_UNAVAILABLE"
     assert "PRIVATE_FAILURE" not in response.text
-    assert calls == ["https://broken.example/v1/chat/completions"]
+    # Hotfix contract: a transient 5xx gets one bounded retry on the same endpoint; never another tier or model.
+    assert calls == ["https://broken.example/v1/chat/completions"] * (2 if failure == "http" else 1)
     assert repo.conversation["active_lab_resources"] == {"automl": {"model_filename": "saved-model"}}
     assert repo.messages[0]["content"] == "hello"
 
